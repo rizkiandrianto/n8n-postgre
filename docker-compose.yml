@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: my_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-myuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mypassword}
+      POSTGRES_DB: ${POSTGRES_DB:-mydb}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - n8n_net
+    ports:
+      - "5432:5432"  # expose only if needed externally
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: my_n8n
+    restart: always
+    environment:
+      # Database config
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_USER: ${POSTGRES_USER:-myuser}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-mypassword}
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-mydb}
+
+      # Basic Auth for n8n UI
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: ${N8N_USER:-admin}
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_PASSWORD:-adminpass}
+
+      # For URLs behind a domain (optional)
+      # WEBHOOK_URL: "https://your-domain.com/"
+    ports:
+      - "5678:5678"
+    depends_on:
+      - postgres
+    networks:
+      - n8n_net
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  pgdata:
+  n8n_data:
+
+networks:
+  n8n_net:
